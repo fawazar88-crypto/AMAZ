@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isManager() {
+      return request.auth != null
+        && request.auth.token.email == '512236@login.amaz.invalid'
+        && get(/databases/$(database)/documents/dashboardUsers/$(request.auth.uid)).data.enabled == true;
+    }
+
+    match /dashboardUsers/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /dashboardSettings/invoiceScanner {
+      allow get: if isManager();
+    }
+
+    match /{section}/{id} {
+      allow read, write: if section in [
+        'purchases', 'employees', 'obligations', 'inventory',
+        'agents', 'deliveries', 'suppliers', 'salaries'
+      ] && isManager();
+    }
+  }
+}
